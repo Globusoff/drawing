@@ -1,0 +1,76 @@
+
+def generate_gamma(length, seed):
+	# Генерация гаммы с помощью линейного рекуррентного регистра
+	# Учебный вариант: обратная связь строится через XOR битов состояния
+
+	state = seed & 0xFFFF
+	gamma = bytearray()
+
+	for _ in range(length):
+		value = 0
+
+		for _ in range(8):
+			# Вычисление нового бита обратной связи
+			feedback = ((state >> 0) ^ (state >> 2) ^
+						(state >> 3) ^ (state >> 5)) & 1
+
+			state = (state >> 1) | (feedback << 15)
+			value = (value << 1) | (state & 1)
+
+		gamma.append(value)
+
+	return gamma
+
+
+def encrypt(text, seed):
+	# Преобразование текста в байты UTF-8
+	data = text.encode("utf-8")
+
+	# Генерация гаммы необходимой длины
+	gamma = generate_gamma(len(data), seed)
+
+	# Шифрование методом XOR
+	result = bytes(a ^ b for a, b in zip(data, gamma))
+
+	return result.hex()
+
+
+def decrypt(ciphertext, seed):
+	# Преобразование шестнадцатеричной строки в байты
+	data = bytes.fromhex(ciphertext)
+
+	# Генерация той же гаммы
+	gamma = generate_gamma(len(data), seed)
+
+	# Расшифрование методом XOR
+	result = bytes(a ^ b for a, b in zip(data, gamma))
+
+	return result.decode("utf-8")
+
+
+def main():
+	try:
+		# Ввод исходного сообщения и ключа
+		text = input("Введите сообщение: ")
+		seed = int(input("Введите начальное состояние регистра (число): "))
+
+		if not 1 <= seed <= 65535:
+			raise ValueError("Ключ должен быть от 1 до 65535")
+
+		# Шифрование сообщения
+		encrypted = encrypt(text, seed)
+		print("\nЗашифрованное сообщение:", encrypted)
+
+		# Расшифрование сообщения
+		decrypted = decrypt(encrypted, seed)
+		print("Расшифрованное сообщение:", decrypted)
+
+	except ValueError as error:
+		print("Ошибка ввода:", error)
+
+	except Exception as error:
+		print("Произошла ошибка:", error)
+
+
+if __name__ == "__main__":
+	main()
